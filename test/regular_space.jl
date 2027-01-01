@@ -6,6 +6,7 @@ using SpectralBases
 using SpectralBases: radial_matrix
 using Test
 
+include("helpers/allocations.jl")
 include("helpers/reference.jl")
 
 # The orders of the derivatives that vanish at the axis, up to the degree p.
@@ -50,6 +51,80 @@ conditions_of(m, p) = [d for d in 0:p if d < m || isodd(d - m)]
     end
 end
 
+# The last mesh needs more than twice the bits of `Float32`.
+const GRADED = ([0, 1 // 1000, 1], [0, 1 // 10_000, 1 // 4, 1],
+    [0; [1 // 10^k for k in 7:-1:0]], [0, 1 // big(10)^30, 1 // 10^15, 1 // 10, 1])
+
+@testset "graded meshes, $T, degree $p, $(length(mesh) - 1) cells" for T in (
+        Float32, Float64, BigFloat),
+    p in (3, 5, 7),
+    mesh in GRADED
+    breaks = T.(mesh)
+    b = SplineFourierBasis(breaks, p, DoubleFourierBasis{T}(p, 0; parity = :cosine))
+    nb, nm = nbasis(b)
+    space, blocks = regular_space(b)
+    # Column d + 1: the first p + 1 coefficients of ρ^d, from its values in the first cell.
+    powers = setprecision(BigFloat, 1024) do
+        x = breaks[2] * big.(0:p) / p
+        P = spline_values(breaks, p, x, 0)[:, 1:(p + 1)] \ (x / breaks[2]) .^ (0:p)'
+        P ./ maximum(abs, P; dims = 1)
+    end
+    for (k, block) in enumerate(blocks)
+        m = k - 1
+        E = stack(reshape(embed(space, T.(1:nunknowns(space) .== i)), nb, nm)[:, k]
+        for i in block)
+        lost, added = setprecision(BigFloat, 1024) do
+            A, F = powers[:, (m + 1):2:end], big.(E[1:(p + 1), :])
+            Q = qr(A).Q * Matrix{BigFloat}(I, size(A)...)
+            maximum(norm(a - F * (F' * a)) / norm(a) for a in eachcol(A)),
+            maximum(norm(f - Q * (Q' * f)) for f in eachcol(F))
+        end
+        @test lost ≤ 100 * eps(T)
+        @test added ≤ 100 * eps(T)
+        # Each spline that vanishes in the first cell has an unknown of its own.
+        outer = nb - p - 1
+        @test E[(p + 2):nb, :] == [zeros(outer, length(block) - outer) I]
+    end
+end
+
+@testset "the radial scale, $T, degree $p" for T in (Float32, Float64), p in (3, 5)
+    # The regular functions of ρ/s have the same coefficients. h⁻⁵ overflows in `Float32`.
+    embedding(s) = regular_space(SplineFourierBasis(
+        T[0, s / 8, s], p, DoubleFourierBasis{T}(p, 0; parity = :cosine)))[1]
+    unit = embedding(1.0)
+    y = coefficients_of(T, nunknowns(unit))
+    for s in (1e-8, 1e8)
+        @test norm(embed(embedding(s), y) - embed(unit, y)) ≤ 100 * eps(T) * norm(y)
+    end
+end
+
+@testset "the boundary fixes the last coefficient, $n cells" for n in (1, 2, 3)
+    b = SplineFourierBasis(range(0, 1, n + 1), 3, DoubleFourierBasis(3, 0; parity = :cosine))
+    boundary = [2.0, -3.0, 0.1, 0.7]
+    space, = regular_space(b, boundary)
+    y = coefficients_of(Float64, nunknowns(space))
+    @test reshape(extend(space, y), nbasis(b))[end, :] == boundary
+    @test all(iszero, reshape(embed(space, y), nbasis(b))[end, :])
+end
+
+@testset "the precision of a `BigFloat` space, $bits bits" for bits in (100, 256, 400)
+    setprecision(BigFloat, bits) do
+        b = SplineFourierBasis(big.([0, 1]), 3, DoubleFourierBasis{BigFloat}(2, 0))
+        space, = regular_space(b, big.([1, 2, 3, 4, 5]) / 3)
+        @test all(x -> precision(x) == bits, space.E)
+        @test all(x -> precision(x) == bits, space.c₀)
+    end
+end
+
+@testset "many cells" begin
+    # No dense matrix of splines by unknowns: it would take 8nb² bytes.
+    b = SplineFourierBasis(range(0, 1, 2001), 3, DoubleFourierBasis(0, 0))
+    nb = first(nbasis(b))
+    @test min_allocated(zeros, nb, nb) ≥ 8nb^2
+    @test min_allocated(regular_space, b) < nb^2
+    @test min_allocated(regular_space, b, [1.0]) < nb^2
+end
+
 @testset "degrees 0 and 1" begin
     # Degree 0: the value of m > 0 vanishes. Degree 1: also the slope of an even m.
     for (p, sizes) in ((0, [2, 1, 1]), (1, [2, 2, 1]))
@@ -57,6 +132,11 @@ end
         _, blocks = regular_space(b)
         @test length.(blocks) == sizes
     end
+    # One constant, and its value is fixed: no unknown is left.
+    b = SplineFourierBasis([0, 1], 0, DoubleFourierBasis(0, 0))
+    space, blocks = regular_space(b, [2.0])
+    @test blocks == [1:0]
+    @test extend(space, Float64[]) == [2.0]
 end
 
 @testset "a regular and an irregular function" begin

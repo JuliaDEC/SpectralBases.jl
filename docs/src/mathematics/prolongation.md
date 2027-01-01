@@ -93,7 +93,9 @@ contradiction. ∎
 
 The prolongation does not change the function, and the conditions at the axis are conditions on the
 function. In the fine basis they are the same, since the degree is the same. The prolongation of a regular
-function is thus in the fine space of [`regular_space`](@ref). A fixed boundary value stays fixed too.
+function is thus in the fine space of [`regular_space`](@ref). A fixed boundary value stays fixed too. In
+floating-point numbers the distance to this space has the size of the [error of the prolongation](#Round-off),
+because the space itself is [exact up to the rounding of its basis](regular_space.md#Round-off).
 
 ## Round-off
 

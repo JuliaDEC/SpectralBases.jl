@@ -9,8 +9,9 @@ the piecewise polynomials of degree at most ``p`` on these cells with ``p - 1`` 
 the inner breaks. Call this space ``\mathcal S``. The function space of the basis is the span of the
 products of ``\mathcal S`` with the [Fourier functions](fourier.md).
 
-The dimension of ``\mathcal S`` is ``L + p``: a polynomial on the first cell has ``p + 1`` coefficients, and
-at each of the ``L - 1`` inner breaks only the derivative of order ``p`` can jump, which adds one.
+The dimension of ``\mathcal S`` is ``L + p`` (`prop:spline-space`): a polynomial on the first cell has
+``p + 1`` coefficients, and at each of the ``L - 1`` inner breaks only the derivative of order ``p`` can jump,
+which adds one.
 
 ## B-splines
 
@@ -23,7 +24,7 @@ B_{i,p}(x) = \frac{x - t_i}{t_{i+p} - t_i}\,B_{i,p-1}(x)
 ```
 
 where a term with the denominator zero is zero. `SimpleSplines` evaluates them. These pages use the following
-facts, with ``B_i = B_{i,p}``:
+facts (`prop:bspline`, `prop:spline-space`), with ``B_i = B_{i,p}``:
 
 - ``B_i \ge 0``, the support of ``B_i`` is ``[t_i, t_{i+p+1}]``, and ``\sum_iB_i = 1``.
 - The ``L + p`` splines are a basis of ``\mathcal S``.
@@ -32,7 +33,7 @@ facts, with ``B_i = B_{i,p}``:
 - At ``x = 0`` only ``B_1`` is not zero, and at ``x = a`` only the last one. Both have the value 1.
 - ``B_i' = p\bigl(B_{i,p-1}/(t_{i+p} - t_i) - B_{i+1,p-1}/(t_{i+p+1} - t_{i+1})\bigr)``.
 
-They follow from the identity of Marsden,
+They follow from the identity of Marsden (`lem:marsden`),
 ``(y - x)^p = \sum_i\prod_{j=1}^p(y - t_{i+j})\,B_i(x)``, in
 [M. J. Marsden, *An identity for spline functions with applications to variation-diminishing spline
 approximation*, J. Approx. Theory 3 (1970), 7–49](https://doi.org/10.1016/0021-9045(70)90058-4).
@@ -70,9 +71,9 @@ For values ``\bar U``, the derivative of ``\sum_{ij}\bar U_{ij}U_{ij}`` in the c
 because ``\operatorname{tr}(\bar U^{\mathsf T}\mathsf B_dCS\mathsf F)
 = \operatorname{tr}(S\mathsf F\bar U^{\mathsf T}\mathsf B_dC)``. `assemble_dual!` computes this from the
 right, with the same number of multiplications. Let ``W`` be an energy, the sum over the points of weights times a
-density ``w(u, u_\rho, \dots)``. Its gradient is the sum of these terms over the operators, with the
-weights times the derivatives of ``w`` as ``\bar U``. It is the exact gradient of the discrete energy, for
-every choice of points.
+density ``w(u, u_\rho, \dots)``. Its gradient (`prop:transpose`) is the sum of these terms over the operators,
+with the weights times the derivatives of ``w`` as ``\bar U``. It is the exact gradient of the discrete energy,
+for every choice of points.
 
 ## Accuracy
 

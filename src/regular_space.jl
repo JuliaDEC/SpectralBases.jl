@@ -9,7 +9,11 @@ of the mode `modes(basis)[k]`, and they change the coefficients of this mode onl
 The radial factor of a mode with the poloidal number ``m`` satisfies the conditions that its
 derivatives of the orders ``d \\le p`` with ``d < m`` or odd ``d - m`` vanish at ``\\rho = 0``, where
 ``p`` is the degree of the splines. In the first radial cell the function is then a polynomial in
-``\\rho\\cos\\theta`` and ``\\rho\\sin\\theta``.
+``\\rho\\cos\\theta`` and ``\\rho\\sin\\theta``. The basis of the space is computed in extended precision and
+then rounded, for the accuracy on meshes that are graded towards the axis.
+
+The matrix of the space is sparse. Each spline that vanishes in the first cell has an unknown of its
+own, except the last spline where `boundary` fixes its coefficient.
 
 `boundary` holds one number per mode, the coefficient at the last break. This is the value of the
 radial factor there. Without `boundary` the values at the last break are unknowns.
@@ -41,32 +45,56 @@ function regular_space(b::SplineFourierBasis{T},
     all(isfinite, edge) || throw(ArgumentError("a boundary value is not finite"))
 
     p = degree(b.radial)
-    D = reduce(vcat, [spline_matrix(b.radial, [zero(T)], d) for d in 0:p])
-    # Row d grows as h^(-d) with the width h of the first cell.
-    D ./= maximum(abs, D; dims = 2)
-    last_spline = T.((1:nsplines)' .== nsplines)
-    profiles = map(b.angular.k, edge) do (m, _), value
-        R = D[[d < m || isodd(d - m) for d in 0:p], :]
-        isnothing(boundary) && return solutions(R, zero(T))
-        size(R, 1) < nsplines && return solutions([R; last_spline], value)
-        # The conditions at the axis leave no function: one cell, and m > p.
-        iszero(value) || throw(ArgumentError(
-            "one radial cell of degree $p has no regular function of the mode m = $m with " *
-            "the boundary value $value"))
-        return solutions(R, zero(T))
+    outer = nsplines - p - 1                        # the splines that vanish in the first cell
+    fixed = !isnothing(boundary)
+    one_fixed_cell = fixed && outer == 0
+    # The powers can be nearly dependent on a graded mesh, and the precision of T is not enough then.
+    powers, axis = setprecision(BigFloat, max(256, 2precision(T))) do
+        P = power_coefficients(radial_breaks(b), p)
+        P, map(b.angular.k) do (m, _)
+            A = P[:, (m + 1):2:end]
+            # Each column ends with 1, so the differences span the functions that end with 0.
+            orthonormal(one_fixed_cell ? A[:, 1:(end - 1)] - A[:, 2:end] : A)
+        end
     end
-    stops = cumsum(size(E, 2) for (E, _) in profiles)
-    blocks = [(stop - size(E, 2) + 1):stop for (stop, (E, _)) in zip(stops, profiles)]
-    E = blockdiag((sparse(E) for (E, _) in profiles)...)
-    return AffineSpace(E, reduce(vcat, last.(profiles))), blocks
+    # Rounded out here: in the block above, a `BigFloat` keeps the extended precision.
+    axis = [sparse(T.(Q)) for Q in axis]
+    # Each other spline is an unknown of its own, except the last one where the boundary fixes it.
+    free = sparse(one(T) * I, outer, outer - (fixed && outer > 0))
+    stops = cumsum(size(Q, 2) + size(free, 2) for Q in axis)
+    blocks = [(start + 1):stop for (start, stop) in zip([0; stops[1:(end - 1)]], stops)]
+    E = blockdiag((B for Q in axis for B in (Q, free))...)
+
+    c₀ = zeros(T, nsplines, nmodes)
+    if one_fixed_cell
+        for (k, (m, _)) in enumerate(b.angular.k)
+            if m ≤ p
+                c₀[:, k] = edge[k] * T.(powers[:, m + 1])
+            elseif !iszero(edge[k])
+                throw(ArgumentError(
+                    "one radial cell of degree $p has no regular function of the mode m = $m " *
+                    "with the boundary value $(edge[k])"))
+            end
+        end
+    else
+        c₀[end, :] = edge
+    end
+    return AffineSpace(E, vec(c₀)), blocks
 end
 
-# The solutions of R c = (0, …, 0, r) for independent rows of R: an orthonormal basis of the null
-# space, and the shortest solution. With R' = Q₁U, that is c = Q₁(U' \ (0, …, 0, r)).
-function solutions(R::Matrix{T}, r::T) where {T}
-    l, n = size(R)
-    l == 0 && return Matrix{T}(I, n, n), zeros(T, n)
-    factors = qr(Matrix(R'))
-    Q = factors.Q * Matrix{T}(I, n, n)
-    return Q[:, (l + 1):n], Q[:, 1:l] * (factors.R' \ [zeros(T, l - 1); r])
+# Column d + 1 holds the coefficients of ρ^d in the first p + 1 splines, divided by the last one, the
+# largest. By the identity of Marsden, coefficient i of ρ^d is a multiple of the elementary symmetric
+# polynomial of degree d of the knots i + 1 to i + p. The knots up to p + 1 are zero, so row i + 1 has
+# one factor more than row i: a break, or the last break again.
+function power_coefficients(breaks, p)
+    P = zeros(BigFloat, p + 1, p + 1)
+    P[:, 1] .= 1
+    for i in 1:p, d in 1:i
+
+        P[i + 1, d + 1] = P[i, d + 1] + breaks[min(i + 1, end)] * P[i, d]
+    end
+    return P ./ P[end:end, :]
 end
+
+# An orthonormal basis of the span of the columns of A, which are independent.
+orthonormal(A) = qr(A).Q * Matrix{eltype(A)}(I, size(A)...)

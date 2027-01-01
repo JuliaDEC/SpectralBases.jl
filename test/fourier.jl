@@ -111,10 +111,13 @@ end
         @test_throws r"^ArgumentError: the element type" FourierBasis{T}(2)
         @test_throws r"^ArgumentError: the element type" DoubleFourierBasis{T}(2, 1)
     end
-    @test_throws r"^ArgumentError: the parity" FourierBasis(2; parity = :even)
-    @test_throws r"^ArgumentError: the parity" DoubleFourierBasis(2, 1; parity = :even)
-    @test_throws r"^ArgumentError: the truncation" DoubleFourierBasis(
-        1, 1; truncation = :round)
+    for parity in (:even, "both", missing, nothing)
+        @test_throws r"^ArgumentError: the parity" FourierBasis(2; parity)
+        @test_throws r"^ArgumentError: the parity" DoubleFourierBasis(2, 1; parity)
+    end
+    for truncation in (:round, "elliptic", missing, nothing)
+        @test_throws r"^ArgumentError: the truncation" DoubleFourierBasis(1, 1; truncation)
+    end
     @test_throws r"^ArgumentError: the basis holds no function" FourierBasis(
         0; parity = :sine)
     @test_throws r"^ArgumentError: the basis holds no function" DoubleFourierBasis(
@@ -122,6 +125,10 @@ end
     overflow = r"^OverflowError: .* overflowed for type"
     @test_throws overflow FourierBasis(4; nfp = typemax(Int) ÷ 2)
     @test_throws overflow DoubleFourierBasis(0, 4; nfp = typemax(Int) ÷ 2)
+    # One number alone is larger than the largest `Int`.
+    inexact = r"^InexactError: Int64\(1180591620717411303424\)"
+    @test_throws inexact FourierBasis(2; nfp = big(2)^70)
+    @test_throws inexact DoubleFourierBasis(big(2)^70, 1)
 end
 
 @testset "points at the edges" begin

@@ -74,6 +74,10 @@ maximum(abs, dC[end, :]) < 1e-14
 - For ``m > p`` the function is zero in the first cell. The function ``\rho^m`` is at most ``h^m`` there,
   with the width ``h`` of the cell. This is at most ``h^{p+1}`` for ``h \le 1``, the order of the error of
   the splines.
+- The space is exact up to the rounding of its basis, also if the cells grow quickly from the axis.
+  [The mathematics](../mathematics/regular_space.md#Round-off) says why this needs extended precision, and where
+  it ends. `regular_space` computes with `BigFloat` numbers for this, whatever the number type of the basis, so
+  call it before an iteration and not in each step.
 - The conditions are for the components of a scalar function. A vector field in the directions of
   ``\rho`` and ``\theta`` has other ones.
 

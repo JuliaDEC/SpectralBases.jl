@@ -13,7 +13,7 @@ Take one mode, ``u = \hat u(\rho)\,e^{im\theta}``, with an integer ``m``. The mo
 ``\sin m\theta`` have the same conditions, because they are combinations of ``e^{im\theta}`` and
 ``e^{-im\theta}``, and the conditions depend on ``|m|`` only. A factor ``e^{-inN_f\zeta}`` changes nothing.
 
-**Powers.** The order ``d`` is *admissible* for ``m`` if ``d \ge |m|`` and ``d - m`` is even.
+**Lemma** (`lem:powers`). The order ``d`` is *admissible* for ``m`` if ``d \ge |m|`` and ``d - m`` is even.
 
 - If ``d`` is admissible, then ``\rho^de^{im\theta}`` is a polynomial in ``\hat x`` and ``\hat y``.
 - If not, then ``\rho^de^{im\theta}`` is not ``d`` times continuously differentiable at the axis.
@@ -39,10 +39,11 @@ polynomial ``g`` of degree at most ``\lfloor(p - m)/2\rfloor``. If ``m > p``, th
 *Proof.* Only the admissible powers remain in the sum: ``d = m, m + 2, \dots`` up to ``p``. Each of them gives
 a polynomial in ``\hat x`` and ``\hat y``. ∎
 
-All conditions are necessary for a smooth function: if the lowest order with a coefficient that is not
-admissible is ``d``, then ``u`` is a polynomial, plus a multiple of ``\rho^de^{im\theta}``, plus terms
-``\rho^je^{im\theta}`` with ``j > d``. The last ones have ``d`` continuous derivatives, because a derivative
-of order ``d`` is homogeneous of degree ``j - d > 0``. The middle one has not.
+All conditions are necessary for a smooth function (`prop:axis-order`): if the lowest order with a
+coefficient that is not admissible is ``d``, then ``u`` is a polynomial, plus a multiple of
+``\rho^de^{im\theta}``, plus terms ``\rho^je^{im\theta}`` with ``j > d``. The last ones have ``d`` continuous
+derivatives, because a derivative of order ``d`` is homogeneous of degree ``j - d > 0``. The middle one has
+not.
 
 Two examples show that both kinds of conditions count. ``\rho\cos 2\theta`` violates ``d < m`` and is not
 differentiable at the axis. ``\rho^2\cos\theta`` violates the parity, and its Laplacian ``3\cos\theta`` has no
@@ -78,7 +79,61 @@ have the dimension ``n_\rho - |\mathcal O_m|``, with
 
 A sum over modes is regular if each term is, since the term ``m`` is an average of rotated copies of the
 function, ``\frac1{2\pi}\int_0^{2\pi}u(\rho, \theta + \alpha)\,e^{-im\alpha}\,\mathrm d\alpha``. The matrix of
-all conditions is thus block diagonal, and the code solves one small problem per mode.
+all conditions is thus block diagonal, and the code finds one small basis per mode.
+
+## The powers in the B-splines
+
+The code does not solve the conditions. It starts from their solutions in the first cell, the admissible
+powers, and needs their coefficients. Let ``\mathsf e_d`` be the elementary symmetric polynomial of degree
+``d``, the sum of all products of ``d`` different arguments.
+
+**Coefficients of a power.** For ``0 \le d \le p`` and ``0 \le \rho \le a``,
+
+```math
+\rho^d = \sum_i a_i^{(d)}B_i(\rho), \qquad
+a_i^{(d)} = \binom pd^{-1}\mathsf e_d(t_{i+1}, \dots, t_{i+p}) .
+```
+
+*Proof.* Compare the coefficients of ``y^{p-d}`` on both sides of the
+[identity of Marsden](spline_fourier.md#B-splines) (`lem:marsden`),
+``(y - \rho)^p = \sum_i\prod_{j=1}^p(y - t_{i+j})\,B_i(\rho)``. They are ``\binom pd(-\rho)^d`` on the left
+and ``\sum_i(-1)^d\,\mathsf e_d(t_{i+1}, \dots, t_{i+p})\,B_i(\rho)`` on the right. ∎
+
+In the first cell only ``i \le p + 1`` counts. The first ``p + 1`` knots are zero, so the arguments that are
+not zero are the ``i - 1`` knots ``s_1, \dots, s_{i-1}`` with ``s_j = t_{p+1+j}``. This is the break ``x_j``,
+or the last break ``a`` for ``j > L``. The numbers
+``\mathsf e_{i,d} = \mathsf e_d(s_1, \dots, s_{i-1})`` follow from
+
+```math
+\mathsf e_{1,0} = 1, \qquad \mathsf e_{1,d} = 0 \quad (d > 0), \qquad
+\mathsf e_{i+1,d} = \mathsf e_{i,d} + s_i\,\mathsf e_{i,d-1} .
+```
+
+All terms are positive or zero, so this recursion has no cancellation. ``\mathsf e_{i,d}`` is zero for
+``i \le d`` and positive for ``i > d``. It does not decrease with ``i``, so the entry ``i = p + 1`` is the
+largest one. The code divides by it, and the binomial coefficient drops out. Let ``A_m`` be the matrix with
+the entries ``\mathsf e_{i,d}/\mathsf e_{p+1,d}``, with the rows ``i = 1, \dots, p + 1`` and one column for
+each ``d = m, m + 2, \dots \le p``.
+
+**An orthonormal basis.** Let ``A_m = QU`` with orthonormal columns of ``Q`` and an invertible triangular
+matrix ``U``. The columns of
+
+```math
+E = \begin{pmatrix} Q & 0 \\ 0 & I\end{pmatrix},
+```
+
+with an identity matrix of the size ``n_\rho - p - 1 = L - 1``, are an orthonormal basis of the coefficients
+of the regular radial factors of the mode ``m``.
+
+*Proof.* The first entry of column ``d`` of ``A_m`` that is not zero is in row ``d + 1``, so the columns are
+independent, and ``U`` is invertible. In the first cell ``\hat u = \sum_{i \le p+1}c_iB_i``, and these splines
+are a basis of the polynomials there. ``\hat u`` is regular if and only if it is a combination of the
+admissible powers in this cell, that is, if and only if ``(c_1, \dots, c_{p+1})`` is a combination of the
+columns of ``A_m``. The other coefficients are free. ∎
+
+For ``m > p`` there is no power, and ``A_m`` and ``Q`` have no column. The number of columns of ``E`` agrees
+with `prop:mode-matrix`. ``E`` has at most ``(p + 1)(\lfloor p/2\rfloor + 1) + L - 1`` entries that are not
+zero, and the code stores it as a sparse matrix.
 
 ## The boundary
 
@@ -91,6 +146,16 @@ zero, and the new condition is the last unit vector. With one cell ``\hat u`` is
 ``m \le p`` the function ``\rho^m`` satisfies the conditions at the axis and has ``\hat u(a) \ne 0``, so the
 new condition does not follow from the others. For ``m > p`` only ``\hat u = 0`` satisfies them. ∎
 
+The basis ``E`` and a point ``c_0`` with this boundary value are then:
+
+- **Two cells or more.** ``c_{n_\rho}`` is one of the free coefficients. The code leaves out the last column of
+  ``E`` and takes ``c_0 = (0, \dots, 0, r)``.
+- **One cell, ``m \le p``.** Each column of ``A_m`` ends with 1. A combination of the columns ends with 0 if and
+  only if its factors have the sum 0, and then it is a combination of the differences of neighbouring
+  columns. The code factorises the matrix of these differences in place of ``A_m``. ``c_0`` is ``r`` times the
+  first column of ``A_m``, the function ``r(\rho/a)^m``.
+- **One cell, ``m > p``.** ``E`` has no column, and ``c_0 = 0``. The code refuses ``r \ne 0``.
+
 ## The affine space
 
 **Proposition** (`prop:affine`). Let ``R`` be a matrix with independent rows, the columns of ``E`` an
@@ -100,20 +165,46 @@ bijection onto the solutions of ``Rc = b``, and ``c \mapsto E^{\mathsf T}(c - c_
 *Proof.* ``R(c_0 + Ey) = b``. If ``Rc = b``, then ``c - c_0`` is in the null space, so it is ``Ey`` for one
 ``y``. ``E^{\mathsf T}E = I`` gives ``y = E^{\mathsf T}(c - c_0)``. ∎
 
-`FunctionSpacesBase` calls this an `AffineSpace`, and its manual has the other maps. The code finds ``E`` and
-``c_0`` for each mode from a QR factorisation of the transpose,
+`FunctionSpacesBase` calls this an `AffineSpace`, and its manual has the other maps. Here ``R`` holds the rows
+of ``\mathsf D`` for the orders in ``\mathcal O_m`` and, with a boundary, the last unit vector, and ``b`` is
+``(0, \dots, 0, r)``, or 0 without a boundary. For one cell and ``m > p`` the rows of ``\mathsf D`` are enough.
+``E`` and ``c_0`` are those of the two sections above, and ``c_0 = 0`` without a boundary. The matrices of all
+modes are the blocks of one block diagonal matrix.
 
-```math
-R^{\mathsf T} = \begin{pmatrix} Q_1 & Q_2\end{pmatrix}\begin{pmatrix} U \\ 0\end{pmatrix},
-```
+## Round-off
 
-with an orthogonal matrix ``(Q_1\;Q_2)`` and an invertible triangular matrix ``U``. Then
-``Rc = U^{\mathsf T}Q_1^{\mathsf T}c``. The null space is the range of ``E = Q_2``, and
-``c_0 = Q_1U^{-\mathsf T}b`` is the solution without a part in this null space, the shortest one. Here
-``b = (0, \dots, 0, r)``, or ``b = 0`` without a boundary.
+The columns of ``A_m`` all end with their largest entry, 1. If the cells grow quickly from the axis, the other
+entries of the high powers are small, and the columns are nearly parallel. A factorisation in the number
+type of the basis then gives orthonormal columns whose range is not that of ``A_m``. The error of the range
+is at most of the size ``\kappa\varepsilon``, with the condition number ``\kappa`` of ``A_m``.
 
-The entries of row ``d`` of ``\mathsf D`` grow as ``h^{-d}``. The code divides each row by its largest entry.
-This changes no solution, because the right side of these rows is zero, and it brings the rows to one size.
+The table has the largest condition number in the maximum norm, ``\|A_m\|\,\|U^{-1}\|``, and the largest
+distance of a column of ``Q`` to the range of ``A_m``, for a factorisation in `Float64`. The distances are in
+units of ``\varepsilon = 2^{-52}``, and the largest value is over the modes ``m \le p``. All values are
+rounded:
+
+| breaks | ``p = 3`` | ``p = 5`` | ``p = 7`` |
+|:--|--:|--:|--:|
+| 50 equal cells | 5; 0.5 | 34; 7 | 220; 40 |
+| ``(i/50)^2``, ``i = 0, \dots, 50`` | 7; 2 | 75; 10 | 980; 160 |
+| ``0, 10^{-4}, \frac14, 1`` | 12; 3 | 48; 8 | 180; 16 |
+| ``0, 10^{-7}, 10^{-6}, \dots, 1`` | 22; 5 | ``3\cdot10^4``; 2000 | ``4\cdot10^9``; ``7\cdot10^7`` |
+
+On the last mesh with ``p = 7``, the space would hold coefficients with a distance of about ``10^{-8}`` to those
+of the regular functions. In `Float32` this distance is 0.97.
+
+The code therefore computes ``A_m`` and ``Q`` with at least 256 bits, and with twice the bits of the number
+type if this is more, and rounds the result. With 256 bits, the distances of the table are below
+``0.2\,\varepsilon``. The precision is enough as long as ``\kappa\,2^{-256}`` is below ``\varepsilon``,
+for `Float64` up to ``\kappa \approx 10^{61}``. Only meshes whose neighbouring cells differ by many orders of
+magnitude exceed this. An example with ``p = 5`` has the breaks ``0, 10^{-300}, 10^{-250}, \dots, 1``.
+
+A null space that is computed from the rows of ``\mathsf D`` has a larger error. The rows are nearly dependent
+on a graded mesh, also after each one is divided by its largest entry. In `Float64`, with ``p = 7`` and the
+breaks ``0, 10^{-4}, \frac14, 1``, it loses the constant function: the relative distance of its coefficients
+to the computed space is 0.62. The residual of each condition is small all the same, so a test of the
+residuals does not show the loss. The tests measure the distance of the powers to the space, and that of
+the space to the powers.
 
 ## Accuracy
 
@@ -125,8 +216,8 @@ holds admissible powers only, and it is a regular element of ``\mathcal S``. The
 most ``C\rho^{p+1}``. Approximate it by a spline ``s`` with the error ``O(h^{p+1})``, where ``h`` is the
 largest cell width and each coefficient is bounded by a constant times the largest value of the rest near
 the support of its spline. Such approximations exist; this is quoted. The first ``p + 1`` coefficients are
-then ``O(h^{p+1})``. Set them to zero. This changes ``s`` by ``O(h^{p+1})``, and by the lemma all derivatives
-of the new spline at 0 up to the order ``p`` vanish. So ``q`` plus the new spline is regular and has the error
+then ``O(h^{p+1})``. Set them to zero. This changes ``s`` by ``O(h^{p+1})``, and the new spline is zero in the
+first cell, so all its derivatives at 0 vanish. So ``q`` plus the new spline is regular and has the error
 ``O(h^{p+1})``. ∎
 
 For ``m > p`` this includes the loss in the first cell, where the function is zero and ``\rho^m`` is not.
@@ -136,6 +227,8 @@ For ``m > p`` this includes the loss in the first cell, where the function is ze
 | statement | state |
 |:--|:--|
 | smooth in the first cell, independence, dimensions | proved above; the tests check the conditions and the dimensions for the degrees 2, 3 and 5 and one, two and four cells |
-| boundary | proved above; tested for the same cases |
+| coefficients of the powers, basis ``E`` | derived above from the identity of Marsden; the tests compare them with a fit of the powers on four graded meshes, for the degrees 3, 5 and 7 |
+| boundary | proved above; tested for the degrees 2, 3 and 5 and one, two and four cells |
+| round-off | an estimate, and measured for the meshes of the table |
 | order ``p + 1`` | proved above, with a quoted result for splines |
 | other radii than the first cell | the function has the continuity of the splines at the breaks |

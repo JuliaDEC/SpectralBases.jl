@@ -43,18 +43,19 @@ nothing # hide
 ```
 
 A regular function stays regular. Its fine coefficients are thus in the space of
-[`regular_space`](@ref) for the fine basis, and `FunctionSpacesBase.coordinates` gives the unknowns.
+[`regular_space`](@ref) for the fine basis, up to round-off, and `FunctionSpacesBase.coordinates` gives the
+unknowns.
 
 ## Limits
 
 The radial part solves a linear system with the values of the fine splines. The result is exact in exact
 arithmetic, and the round-off grows with the condition number of the matrix.
-[The mathematics](../mathematics/prolongation.md) says why, and names the meshes of the tests.
+[The mathematics](../mathematics/prolongation.md#Round-off) says why, and gives this number for some meshes.
 
 ## How it fails
 
-Every other pair throws an `ArgumentError`, and coefficients of a wrong length throw a
-`DimensionMismatch`. The output keeps its content in both cases:
+Every other pair throws an `ArgumentError`, and so do vectors whose indices do not start at 1. Coefficients of
+a wrong length throw a `DimensionMismatch`. The output keeps its content in these cases:
 
 ```@example prolong
 other = SplineFourierBasis([0, 0.3, 0.6, 1], 3, DoubleFourierBasis(2, 2; nfp = 2))
@@ -62,3 +63,7 @@ try # hide
 prolong!(zeros(ndofs(other)), other, c, coarse)
 catch err; showerror(stdout, err); end # hide
 ```
+
+The output needs an element type that can hold the result. Otherwise the conversion throws an error, for example
+for an output of `Float64` and coarse coefficients that are dual numbers. The output is zeroed before this, so its
+old content is then lost.

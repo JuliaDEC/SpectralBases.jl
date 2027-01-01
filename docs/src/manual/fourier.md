@@ -66,12 +66,14 @@ table holds two dense matrices with one row per function and one column per poin
 memory is the product of the two numbers. The evaluation is a matrix product. There is no fast Fourier
 transform, and the points need not be equidistant.
 
+The coefficients must not share memory with an array of values: the result is then undefined.
+
 ## How it fails
 
 - The constructors throw an `ArgumentError` for a negative mode number, for `nfp` below 1, for an unknown
   parity or truncation, for an element type that is not a concrete floating-point type, and if no function
   is left, as for the sines with ``M = N = 0``. They throw an `OverflowError` if ``n\,n_\mathrm{fp}`` is
-  larger than the largest `Int`.
+  larger than the largest `Int`, and an `InexactError` if a mode number or `nfp` alone is.
 - `tabulate` throws a `DomainError` for an infinite angle. `NaN` gives `NaN` at its points.
 - `eval_and_derivs!` and `assemble_dual!` throw a `DimensionMismatch` if an array does not fit, and an
   `ArgumentError` if an operator is not a tuple of derivative orders. They test all arguments before they

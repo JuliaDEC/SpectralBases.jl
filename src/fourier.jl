@@ -32,7 +32,7 @@ struct FourierBasis{T, D} <: AbstractFieldBasis{T, D}
     function FourierBasis{T, D}(phases::Vector{NTuple{D, Int}}, parity) where {T, D}
         isconcretetype(T) && T <: AbstractFloat || throw(ArgumentError(
             "the element type $T is not a concrete floating-point type"))
-        parity in (:both, :cosine, :sine) || throw(ArgumentError(
+        parity isa Symbol && parity in (:both, :cosine, :sine) || throw(ArgumentError(
             "the parity is :both, :cosine or :sine, not $(repr(parity))"))
         cosines = parity === :sine ? empty(phases) : phases
         sines = parity === :cosine ? empty(phases) : filter(k -> any(!iszero, k), phases)
@@ -83,7 +83,7 @@ end
 function FourierBasis{T, 2}(M::Integer, N::Integer; nfp::Integer = 1, parity = :both,
         truncation = :rectangular) where {T}
     check_mode_numbers(nfp, M, N)
-    truncation in (:rectangular, :elliptic) || throw(ArgumentError(
+    truncation isa Symbol && truncation in (:rectangular, :elliptic) || throw(ArgumentError(
         "the truncation is :rectangular or :elliptic, not $(repr(truncation))"))
     m_max, n_max = Int(M), Int(N)
     function inside(m, n)

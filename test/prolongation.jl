@@ -118,6 +118,27 @@ end
     @test all(==(2), f)
 end
 
+# A vector with the indices 0:(n - 1).
+struct FromZero{T} <: AbstractVector{T}
+    entries::Vector{T}
+end
+Base.size(v::FromZero) = size(v.entries)
+Base.axes(v::FromZero) = (Base.IdentityUnitRange(0:(length(v.entries) - 1)),)
+Base.getindex(v::FromZero, i::Int) = v.entries[i + 1]
+Base.setindex!(v::FromZero, x, i::Int) = (v.entries[i + 1] = x)
+
+@testset "vectors with indices from 0" begin
+    spline = SplineFourierBasis([0, 0.5, 1], 3, DoubleFourierBasis(1, 1))
+    for basis in (FourierBasis(3), spline)
+        n = ndofs(basis)
+        f = fill(2.0, n)
+        offset = r"^ArgumentError: offset arrays are not supported"
+        @test_throws offset prolong!(FromZero(f), basis, ones(n), basis)
+        @test_throws offset prolong!(f, basis, FromZero(ones(n)), basis)
+        @test all(==(2), f)
+    end
+end
+
 @testset "vectors of a wrong length" begin
     spline = SplineFourierBasis([0, 0.5, 1], 3, DoubleFourierBasis(1, 1))
     for basis in (FourierBasis(3), spline), wrong in (-1, 1)

@@ -81,6 +81,7 @@ sum(C̄ .* C) ≈ sum(value)
   work array, so several tasks can use one table at the same time.
 - The coefficients can have another number type than the basis, such as the dual numbers of
   `ForwardDiff`. The arrays of values then need this type too.
+- The coefficients must not share memory with an array of values: the result is then undefined.
 
 ## How it fails
 
