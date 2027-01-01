@@ -1,0 +1,5 @@
+# SpectralBases
+
+```@docs
+SpectralBases
+```

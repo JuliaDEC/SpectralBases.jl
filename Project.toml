@@ -1,0 +1,7 @@
+name = "SpectralBases"
+uuid = "8239f8df-6da0-4a28-872f-892a585a41e4"
+version = "0.1.0"
+authors = ["Michael Kraus"]
+
+[compat]
+julia = "1.12"

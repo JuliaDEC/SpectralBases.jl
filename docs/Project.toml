@@ -1,0 +1,9 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+SpectralBases = "8239f8df-6da0-4a28-872f-892a585a41e4"
+
+[sources]
+SpectralBases = {path = ".."}
+
+[compat]
+Documenter = "1"
