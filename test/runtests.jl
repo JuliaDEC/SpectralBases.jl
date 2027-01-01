@@ -3,6 +3,7 @@ using SafeTestsets
 const GROUPS = isempty(ARGS) ? ["core", "slow"] : ARGS
 
 if "core" in GROUPS
+    @safetestset "Fourier bases" include("fourier.jl")
     @safetestset "Aqua" include("quality/aqua.jl")
     @safetestset "ExplicitImports" include("quality/explicit_imports.jl")
 end

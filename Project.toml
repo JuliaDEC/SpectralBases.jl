@@ -3,5 +3,18 @@ uuid = "8239f8df-6da0-4a28-872f-892a585a41e4"
 version = "0.1.0"
 authors = ["Michael Kraus"]
 
+[deps]
+FunctionSpacesBase = "6ecdfe92-e656-4c08-bdcf-8bda8ea3b108"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+SimpleSplines = "ac480f6c-9a94-4d53-a283-9db69f109154"
+SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
+
+[sources]
+FunctionSpacesBase = {url = "https://github.com/JuliaDEC/FunctionSpacesBase.jl", rev = "main"}
+
 [compat]
-julia = "1.12"
+FunctionSpacesBase = "0.1"
+LinearAlgebra = "1"
+SimpleSplines = "0.9"
+SparseArrays = "1"
+julia = "1.13"
