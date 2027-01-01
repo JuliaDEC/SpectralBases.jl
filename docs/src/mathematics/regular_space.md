@@ -181,11 +181,13 @@ entries of the high powers are small, and the columns are nearly parallel. A fac
 type of the basis then gives orthonormal columns whose range is not that of ``A_m``. The error of the range
 is at most of the size ``\kappa\varepsilon``, with the condition number ``\kappa`` of ``A_m``.
 
-The table has the largest condition number in the maximum norm, ``\|A_m\|\,\|U^{-1}\|``, and the largest
-distance of a column of ``Q`` to the range of ``A_m``, for a factorisation in `Float64`. The distances are in
-units of ``\varepsilon = 2^{-52}``, and the largest value is over the modes ``m \le p``. All values are
-rounded. The distances, the second number in each cell, are orders of magnitude only: they are round-off
-values, and they change with the way in which the matrix is formed and factorised.
+In the Euclidean norm ``\kappa = \|A_m\|\,\|U^{-1}\|``, because ``A_m = QU``. The table has the largest value
+of this product in the maximum norm, which differs from ``\kappa`` by a factor of at most ``p + 1``. The values
+of ``\kappa`` below are computed in the same way. The second number is the largest distance of
+a column of ``Q`` to the range of ``A_m``, for a factorisation in `Float64`, in units of
+``\varepsilon = 2^{-52}``. Each largest value is over the modes ``m \le p``, and all values are rounded. The
+distances are orders of magnitude only: they are round-off values, and they change with the way in which
+the matrix is formed and factorised.
 
 | breaks | ``p = 3`` | ``p = 5`` | ``p = 7`` |
 |:--|--:|--:|--:|
