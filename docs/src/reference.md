@@ -45,4 +45,4 @@ their docstrings.
 | `size` | — | the shape of an array of values |
 | `tabulate` | makes the table at the points | — |
 | `eval_and_derivs!` | — | values and derivatives of a function |
-| `assemble_dual!` | — | the transpose, added to a vector of coefficients |
+| `assemble_dual!` | — | the transpose, added to an array of coefficients |
