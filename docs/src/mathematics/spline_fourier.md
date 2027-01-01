@@ -2,6 +2,9 @@
 
 This page belongs to [`SplineFourierBasis`](@ref) and [`SpectralBases.radial_matrix`](@ref).
 
+A code such as `prop:bspline` on this page is the label of the same statement in the note
+*Three-dimensional MHD equilibria with nested surfaces: definitions and derivations*. The note is not public.
+
 ## The space
 
 Let ``0 = x_0 < x_1 < \dots < x_L = a`` be the breaks, and ``p \ge 0`` the degree. The radial factors are

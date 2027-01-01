@@ -3,6 +3,9 @@
 This page belongs to [`regular_space`](@ref). It uses the facts about B-splines of
 [the previous page](spline_fourier.md#B-splines).
 
+A code such as `lem:powers` on this page is the label of the same statement in the note
+*Three-dimensional MHD equilibria with nested surfaces: definitions and derivations*. The note is not public.
+
 ## Why there are conditions
 
 Let ``\hat x = \rho\cos\theta`` and ``\hat y = \rho\sin\theta``. A function on the solid torus is smooth if it
@@ -181,7 +184,8 @@ is at most of the size ``\kappa\varepsilon``, with the condition number ``\kappa
 The table has the largest condition number in the maximum norm, ``\|A_m\|\,\|U^{-1}\|``, and the largest
 distance of a column of ``Q`` to the range of ``A_m``, for a factorisation in `Float64`. The distances are in
 units of ``\varepsilon = 2^{-52}``, and the largest value is over the modes ``m \le p``. All values are
-rounded:
+rounded. The distances, the second number in each cell, are orders of magnitude only: they are round-off
+values, and they change with the way in which the matrix is formed and factorised.
 
 | breaks | ``p = 3`` | ``p = 5`` | ``p = 7`` |
 |:--|--:|--:|--:|
@@ -196,8 +200,15 @@ of the regular functions. In `Float32` this distance is 0.97.
 The code therefore computes ``A_m`` and ``Q`` with at least 256 bits, and with twice the bits of the number
 type if this is more, and rounds the result. With 256 bits, the distances of the table are below
 ``0.2\,\varepsilon``. The precision is enough as long as ``\kappa\,2^{-256}`` is below ``\varepsilon``,
-for `Float64` up to ``\kappa \approx 10^{61}``. Only meshes whose neighbouring cells differ by many orders of
-magnitude exceed this. An example with ``p = 5`` has the breaks ``0, 10^{-300}, 10^{-250}, \dots, 1``.
+for `Float64` up to ``\kappa \approx 10^{61}``. ``\kappa`` grows with the ratio of neighbouring cells, with the
+degree and with the number of graded cells, so the limit depends on all three. Two examples in `Float64`
+exceed it:
+
+- ``p = 5`` and the breaks ``0, 10^{-300}, 10^{-250}, \dots, 1``, with ``\kappa \approx 10^{200}``.
+- ``p = 9`` and the breaks ``0, 10^{-30}, 10^{-25}, \dots, 1``, with ``\kappa \approx 5\cdot10^{65}``. Columns of
+  ``E`` have a distance of up to about ``3000\,\varepsilon`` to the regular functions. The powers are still in
+  the space, with a distance of at most ``0.6\,\varepsilon``. With ``p = 8`` on this mesh, or with ``p = 9``
+  and the breaks from ``10^{-25}``, both distances are below ``\varepsilon``.
 
 A null space that is computed from the rows of ``\mathsf D`` has a larger error. The rows are nearly dependent
 on a graded mesh, also after each one is divided by its largest entry. In `Float64`, with ``p = 7`` and the
@@ -229,6 +240,6 @@ For ``m > p`` this includes the loss in the first cell, where the function is ze
 | smooth in the first cell, independence, dimensions | proved above; the tests check the conditions and the dimensions for the degrees 2, 3 and 5 and one, two and four cells |
 | coefficients of the powers, basis ``E`` | derived above from the identity of Marsden; the tests compare them with a fit of the powers on four graded meshes, for the degrees 3, 5 and 7 |
 | boundary | proved above; tested for the degrees 2, 3 and 5 and one, two and four cells |
-| round-off | an estimate, and measured for the meshes of the table |
+| round-off | an estimate, and measured for the meshes that the section names |
 | order ``p + 1`` | proved above, with a quoted result for splines |
 | other radii than the first cell | the function has the continuity of the splines at the breaks |

@@ -5,6 +5,9 @@ basis to those in a fine basis, without a change of the function. It exists for 
 space if and only if the spaces are nested, ``V_{\text{coarse}} \subset V_{\text{fine}}``. The coefficients
 are then unique, because the functions of the fine basis are independent.
 
+A code such as `cor:nested` on this page is the label of the same statement in the note
+*Three-dimensional MHD equilibria with nested surfaces: definitions and derivations*. The note is not public.
+
 ## Nested Fourier functions
 
 Each Fourier function is ``\cos(k\cdot x)`` or ``\sin(k\cdot x)``. By `prop:modes`, functions with different

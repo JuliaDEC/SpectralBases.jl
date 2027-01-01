@@ -2,8 +2,8 @@
 
 This page belongs to [`FourierBasis`](@ref), [`DoubleFourierBasis`](@ref) and [`modes`](@ref).
 
-A code such as `prop:modes` on these pages is the label of the same statement in the note
-*Three-dimensional MHD equilibria with nested surfaces: definitions and derivations*.
+A code such as `prop:modes` on this page is the label of the same statement in the note
+*Three-dimensional MHD equilibria with nested surfaces: definitions and derivations*. The note is not public.
 
 ## The space
 
