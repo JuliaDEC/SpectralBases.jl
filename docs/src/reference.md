@@ -1,9 +1,5 @@
 # Reference
 
-```@meta
-CurrentModule = SpectralBases
-```
-
 ## Bases
 
 ```@docs
@@ -33,7 +29,7 @@ regular_space
 `prolong!` is a function of `FunctionSpacesBase`, and this package adds methods for its bases.
 
 ```@docs
-prolong!
+SpectralBases.prolong!
 ```
 
 ## Functions of FunctionSpacesBase

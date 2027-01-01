@@ -33,8 +33,8 @@ function spline_values(breaks, p, ρ, d)
             for r in ρ, i in 1:(length(y) + p - 1)]
 end
 
-# A vector of numbers of their own, between -1 and 1.
-coefficients_of(T, n) = T[cospi(T(3k^2 + k) / 7) for k in 1:n]
+# A vector of different numbers between -1 and 1.
+coefficients_of(T, n) = T[cos(T(k^2 + 7k) / 7) for k in 1:n]
 
 # The values of the operators, written over arrays of `NaN`.
 function values_of(table, c, ops)
